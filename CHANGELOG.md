@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Spanish and French translations.
+
 ## 0.1.0
 
 First release. Tested on a PocketBook Verse Pro (PB634) with firmware 6.10.
