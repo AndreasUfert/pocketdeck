@@ -99,8 +99,8 @@ English, German, Spanish, French, Italian, Dutch, Portuguese, Polish, Czech, Slo
 Croatian, Romanian, Ukrainian, Russian, Danish, Norwegian, Swedish, Finnish and Turkish. The app
 follows the language set on the reader; for any other language it uses English.
 
-Except for German, the translations were made with AI and have not been reviewed by native
-speakers yet; English, German, Spanish and French are confirmed on a device. Corrections are very
+The translations were made with AI. German has been checked by a native speaker, the others not
+yet; English, German, Spanish and French are confirmed to work on a device. Corrections are very
 welcome: each language is one table in [`src/i18n.rs`](src/i18n.rs). If the app stays in English
 although your reader is set to one of these languages, please open an issue with the value of
 `language=` in `system/config/global.cfg`.
