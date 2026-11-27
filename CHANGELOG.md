@@ -1,0 +1,14 @@
+# Changelog
+
+## 0.1.0
+
+First release. Tested on a PocketBook Verse Pro (PB634) with firmware 6.10.
+
+- Sign in to Readeck with the device code flow (no password on the reader).
+- Download unread articles as EPUB into a hidden folder, with thumbnails; open them in the
+  built-in reader and return to the app.
+- Report reading progress to Readeck and take over progress made elsewhere.
+- Archive finished articles after 7 days; remove articles that are archived or deleted in
+  Readeck. Long press: archive now, mark as unread.
+- Search, English and German UI, flight mode support.
+- Own entry with icon in the app list; removal from the settings.

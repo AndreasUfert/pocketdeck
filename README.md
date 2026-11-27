@@ -28,7 +28,8 @@ devices with firmware 6.10 will probably work; older firmware needs a different 
 ## Installing
 
 1. Connect the reader via USB.
-2. Copy `pocketdeck.app` into the folder `applications/` on the reader.
+2. Download `pocketdeck.app` from the [releases](https://codeberg.org/AndreasUfert/pocketdeck/releases)
+   and copy it into the folder `applications/` on the reader.
    On macOS: `cp -X pocketdeck.app /Volumes/<reader>/applications/ && dot_clean -m /Volumes/<reader>/applications`
    (otherwise macOS leaves `._` files behind).
 3. Eject, start **Pocketdeck** from the app list.
@@ -62,6 +63,9 @@ Requires Docker. The build image contains Rust, Zig and
 ```sh
 scripts/build.sh          # → out/pocketdeck.app
 ```
+
+`scripts/test.sh` runs the unit tests. `scripts/release.sh` tags a release, builds it into
+`dist/` and, with `--publish`, uploads it to Codeberg.
 
 `scripts/cli.sh` builds and runs `readeck-cli`, a small host tool to try the Readeck side
 (sign-in, list, download) without a reader:
