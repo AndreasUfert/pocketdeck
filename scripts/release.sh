@@ -1,17 +1,24 @@
 #!/bin/sh
-# Builds a release from a clean main branch and publishes it on Codeberg.
+# Builds a release from a clean main branch and publishes it on GitHub.
 #
 #   scripts/release.sh            tag v<version from Cargo.toml>, test, build, write dist/
-#   CODEBERG_TOKEN=... scripts/release.sh --publish
-#                                 additionally push the tag, create the release on Codeberg
+#   GITHUB_TOKEN=... scripts/release.sh --publish
+#                                 additionally push the tag, create the release on GitHub
 #                                 (notes from CHANGELOG.md) and upload the files
 #
-# The token needs the scope write:repository.
+# The repository is taken from the remote "origin" (github.com/<owner>/<repo>).
+# The token needs write access to the repository's contents (fine-grained: Contents read/write).
 set -eu
 
 cd "$(dirname "$0")/.."
-repo=AndreasUfert/pocketdeck
-api=https://codeberg.org/api/v1/repos/$repo
+repo=$(git remote get-url origin | sed -E 's#^(git@github\.com:|ssh://git@github\.com/|https://github\.com/)##; s#\.git$##')
+case $repo in
+    *:*|*@*|*/*/*|'') echo "origin is not a GitHub repository: $(git remote get-url origin)" >&2; exit 1 ;;
+    */*) ;;
+    *) echo "origin is not a GitHub repository: $(git remote get-url origin)" >&2; exit 1 ;;
+esac
+api=https://api.github.com/repos/$repo
+uploads=https://uploads.github.com/repos/$repo
 
 publish=false
 [ "${1:-}" = "--publish" ] && publish=true
@@ -48,23 +55,23 @@ echo "built $dist:"
 cat "$dist/SHA256SUMS"
 
 $publish || { echo "not published (use --publish)"; exit 0; }
-: "${CODEBERG_TOKEN:?CODEBERG_TOKEN is not set}"
+: "${GITHUB_TOKEN:?GITHUB_TOKEN is not set}"
 
 git push origin "$tag"
 
 body=$(printf '%s\n' "$notes" | jq -Rs .)
 release_id=$(curl -sSf -X POST "$api/releases" \
-    -H "Authorization: token $CODEBERG_TOKEN" -H "Content-Type: application/json" \
+    -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" \
     -d "{\"tag_name\": \"$tag\", \"name\": \"Pocketdeck $version\", \"body\": $body}" \
     | jq -r .id) || true
 case $release_id in
-    ''|null) echo "creating the release failed (are releases enabled for the repository?)" >&2; exit 1 ;;
+    ''|null) echo "creating the release failed" >&2; exit 1 ;;
 esac
 
 for f in pocketdeck.app SHA256SUMS; do
-    curl -sSf -X POST "$api/releases/$release_id/assets?name=$f" \
-        -H "Authorization: token $CODEBERG_TOKEN" \
-        -F "attachment=@$dist/$f" >/dev/null
+    curl -sSf -X POST "$uploads/releases/$release_id/assets?name=$f" \
+        -H "Authorization: Bearer $GITHUB_TOKEN" -H "Content-Type: application/octet-stream" \
+        --data-binary "@$dist/$f" >/dev/null
     echo "uploaded $f"
 done
-echo "https://codeberg.org/$repo/releases/tag/$tag"
+echo "https://github.com/$repo/releases/tag/$tag"

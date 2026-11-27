@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2
+
+- The project moved from Codeberg to GitHub; the app registers with Readeck using the new
+  project address. Existing sign-ins keep working.
+
 ## 0.1.1
 
 - Spanish and French translations.

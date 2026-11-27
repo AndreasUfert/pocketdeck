@@ -18,6 +18,9 @@ PocketBook e-reader and opens them in the reader's own book viewer.
 
 Not affiliated with Readeck or PocketBook.
 
+> Pocketdeck moved here from Codeberg in November 2026: Codeberg no longer wants projects written
+> with heavy use of LLMs, and this one was (see [How this was made](#how-this-was-made)).
+
 <p>
   <img src="docs/screenshots/list.png" width="268" alt="Article list with thumbnails, site, reading time and state">
   <img src="docs/screenshots/settings.png" width="268" alt="Settings: server, account, sync, sign out, remove">
@@ -40,11 +43,11 @@ versions nobody has tried yet.
 - **Untested:** other firmware versions (see [Compatibility](#compatibility)).
 
 Bug reports, reports from other devices, translations and pull requests are welcome. Please open
-an [issue](https://codeberg.org/AndreasUfert/pocketdeck/issues).
+an [issue](https://github.com/AndreasUfert/pocketdeck/issues).
 
 ## Installing
 
-1. Download `pocketdeck.app` from the [releases](https://codeberg.org/AndreasUfert/pocketdeck/releases)
+1. Download `pocketdeck.app` from the [releases](https://github.com/AndreasUfert/pocketdeck/releases)
    and check it against `SHA256SUMS` (`shasum -a 256 pocketdeck.app`).
 2. Connect the reader via USB and copy `pocketdeck.app` into the folder `applications/` on the reader.
    On macOS: `cp -X pocketdeck.app /Volumes/<reader>/applications/ && dot_clean -m /Volumes/<reader>/applications`
@@ -169,7 +172,7 @@ Requires Docker. The build image contains Rust, Zig and
 | `scripts/test.sh` | run the unit tests on the host |
 | `scripts/cli.sh` | build and run `readeck-cli`, to try the Readeck side (sign-in, list, download) without a reader: `READECK_URL=https://readeck.example.org scripts/cli.sh login` |
 | `scripts/icons.sh` | render the icons in `assets/` |
-| `scripts/release.sh` | tag, build and (with `--publish`) upload a release to Codeberg |
+| `scripts/release.sh` | tag, build and (with `--publish`) upload a release to GitHub |
 
 There is no emulator: changes to the app are tested by copying it to a reader. Code layout and
 rules for contributors (and AI agents): [AGENTS.md](AGENTS.md). Device internals:

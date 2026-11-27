@@ -19,7 +19,7 @@ pub const SOFTWARE_ID: &str = "6f0c2b7e-3d4a-4c1e-9b8f-2a5d7e9c1f30";
 pub const CLIENT_NAME: &str = "Pocketdeck (PocketBook)";
 /// Readeck requires an https URI that resolves to a public address (a host that resolves to a
 /// private address inside the LAN is rejected): the project page.
-pub const CLIENT_URI: &str = "https://codeberg.org/AndreasUfert/pocketdeck";
+pub const CLIENT_URI: &str = "https://github.com/AndreasUfert/pocketdeck";
 
 pub fn agent() -> ureq::Agent {
     ureq::AgentBuilder::new()
