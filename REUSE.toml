@@ -1,0 +1,14 @@
+version = 1
+
+[[annotations]]
+path = "**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Andreas Ufert"
+SPDX-License-Identifier = "MIT"
+
+# Derived from the Readeck logo (web/media/logo.svg, © 2021 Olivier Meunier).
+[[annotations]]
+path = ["assets/logo.svg", "assets/icon.svg", "assets/icons/**"]
+precedence = "override"
+SPDX-FileCopyrightText = ["2021 Olivier Meunier", "2026 Andreas Ufert"]
+SPDX-License-Identifier = "AGPL-3.0-only"

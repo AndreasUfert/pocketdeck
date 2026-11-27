@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+SPDX-FileCopyrightText: 2021 Olivier Meunier <olivier@neokraft.net> (Readeck logo)
+SPDX-FileCopyrightText: 2026 Andreas Ufert (e-reader outline and composition)
+SPDX-License-Identifier: AGPL-3.0-only
+
+Pocketdeck app-list icon in the style of the firmware's icons: line drawing of an e-reader with the
+Readeck mark (outline of the parts of web/media/logo.svg of Readeck) on its screen. Black on white; the
+firmware inverts it in dark mode.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- e-reader outline -->
+  <rect x="36.5" y="25.5" width="55" height="77" rx="8" fill="none" stroke="#000" stroke-width="4"/>
+  <line x1="56" y1="91" x2="72" y2="91" stroke="#000" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- Readeck mark, 240x240 source -->
+  <g transform="translate(43.3 36.6) scale(0.17)">
+      <path fill="#fff" stroke="#000" stroke-width="21" stroke-linejoin="round" d="M 191.011719 69.769531 L 91.191406 116.308594 L 91.191406 187.800781 L 218.394531 128.492188 Z M 191.011719 69.769531 "/>
+      <path fill="#fff" stroke="#000" stroke-width="21" stroke-linejoin="round" d="M 91.191406 117.808594 L 91.191406 189.304688 L 197.078125 238.671875 L 190.730469 199.960938 L 224.460938 179.949219 Z M 91.191406 117.808594 "/>
+      <path fill="#fff" stroke="#000" stroke-width="21" stroke-linejoin="round" d="M 26.386719 38.96875 L 91.191406 38.96875 L 91.191406 230.949219 L 26.386719 230.949219 Z M 26.386719 38.96875 "/>
+      <path fill="#fff" stroke="#000" stroke-width="21" stroke-linejoin="round" d="M 91.191406 3.222656 L 26.386719 38.96875 L 218.394531 128.492188 L 218.394531 57 Z M 91.191406 3.222656 "/>
+  </g>
+</svg>
