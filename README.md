@@ -191,7 +191,10 @@ Requires Docker. The build image contains Rust, Zig and
 | `scripts/test.sh` | run the unit tests on the host |
 | `scripts/cli.sh` | build and run `readeck-cli`, to try the Readeck side (sign-in, list, download) without a reader: `READECK_URL=https://readeck.example.org scripts/cli.sh login` |
 | `scripts/icons.sh` | render the icons in `assets/` |
-| `scripts/release.sh` | tag, build and (with `--publish`) upload a release to GitHub |
+| `scripts/release.sh` | tag a release; GitHub Actions then builds and publishes it |
+
+GitHub Actions tests and builds every push (the app is attached to each run) and builds the
+releases from their tags, so every published binary comes from a visible commit.
 
 There is no emulator: changes to the app are tested by copying it to a reader. Code layout and
 rules for contributors (and AI agents): [AGENTS.md](AGENTS.md). Device internals:

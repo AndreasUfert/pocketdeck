@@ -1,0 +1,42 @@
+# Builds a release from a pushed tag v<version> and publishes it with the notes from CHANGELOG.md.
+# Tags are created by scripts/release.sh.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check version
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)
+          test "v$version" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME does not match Cargo.toml $version"; exit 1; }
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Release notes
+        run: |
+          awk -v v="$VERSION" '$0 == "## " v { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > notes.md
+          test -s notes.md || { echo "CHANGELOG.md has no section '## $VERSION'"; exit 1; }
+      - name: Unit tests
+        run: scripts/test.sh
+      - name: Build
+        run: scripts/build.sh
+      - name: Package
+        run: |
+          mkdir dist
+          cp out/pocketdeck.app dist/
+          # GitHub does not accept release files ending in .app: ship it zipped.
+          (cd dist && zip -q -X "pocketdeck-$VERSION.zip" pocketdeck.app \
+            && sha256sum pocketdeck.app "pocketdeck-$VERSION.zip" > SHA256SUMS && cat SHA256SUMS)
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --title "Pocketdeck $VERSION" --notes-file notes.md \
+            "dist/pocketdeck-$VERSION.zip" dist/SHA256SUMS

@@ -1,0 +1,25 @@
+# Tests and builds every push and pull request; the app is attached to the run as an artifact.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unit tests
+        run: scripts/test.sh
+      - name: Build
+        run: scripts/build.sh
+      - name: Checksum
+        run: cd out && sha256sum pocketdeck.app | tee SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pocketdeck-${{ github.sha }}
+          path: |
+            out/pocketdeck.app
+            out/SHA256SUMS
