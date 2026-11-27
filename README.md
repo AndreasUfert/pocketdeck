@@ -196,6 +196,11 @@ Requires Docker. The build image contains Rust, Zig and
 GitHub Actions tests and builds every push (the app is attached to each run) and builds the
 releases from their tags, so every published binary comes from a visible commit.
 
+**Builds are reproducible:** `scripts/build.sh` always builds on `linux/amd64` (emulated on ARM
+machines such as Apple silicon, so a bit slower there), like GitHub Actions. The same commit gives
+the same `pocketdeck.app`, byte for byte, so you can check a release against `SHA256SUMS` by
+building the tagged commit yourself.
+
 There is no emulator: changes to the app are tested by copying it to a reader. Code layout and
 rules for contributors (and AI agents): [AGENTS.md](AGENTS.md). Device internals:
 [docs/firmware-notes.md](docs/firmware-notes.md).
