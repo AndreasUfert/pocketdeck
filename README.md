@@ -47,7 +47,9 @@ an [issue](https://github.com/AndreasUfert/pocketdeck/issues).
 1. Download `pocketdeck-<version>.zip` from the [releases](https://github.com/AndreasUfert/pocketdeck/releases),
    unzip it and check `pocketdeck.app` against `SHA256SUMS` (`shasum -a 256 pocketdeck.app`).
 2. Connect the reader via USB and copy `pocketdeck.app` into the folder `applications/` on the reader.
-3. Eject and start **Pocketdeck** from the app list.
+3. Eject. In the app list the app shows up as **@pocketdeck** (its file name). Start it once:
+   it adds its proper name and icon to the app list.
+4. Restart the reader. From now on it is listed as **Pocketdeck** with its icon.
 
 **On macOS:** `pocketdeck.app` is a Linux program for the reader, not a Mac app. Finder may call it
 damaged if you open it; that is expected. Copy it in Terminal rather than with Finder, which leaves
@@ -57,9 +59,6 @@ damaged if you open it; that is expected. Copy it in Terminal rather than with F
 cp -X pocketdeck.app /Volumes/<reader>/applications/
 dot_clean -m /Volumes/<reader>/applications
 ```
-
-On first start the app adds its name and icon to the app list. They appear after the next restart
-of the reader; until then the app is listed by its file name.
 
 **Updating:** copy the new `pocketdeck.app` over the old one. Sign-in, articles and reading
 progress are kept.
