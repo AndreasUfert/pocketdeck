@@ -693,6 +693,31 @@ fn uninstall() {
     }
 }
 
+/// Name and icon in the firmware's task list (otherwise the file name and a default icon).
+/// Best effort: the calls are undocumented, and older firmware may lack them.
+fn set_task_info(iv: &Inkview) {
+    use pocketdeck::desktop::ICON_DIR;
+    if iv.GetCurrentTask.is_err() || iv.SetTaskParameters.is_err() {
+        log("task info: not supported by this firmware");
+        return;
+    }
+    let name = app_name();
+    let appname = cstr(&name);
+    let title = cstr("Pocketdeck");
+    let icon_path = cstr(&format!("{ICON_DIR}/{name}.bmp"));
+    unsafe {
+        let task = iv.GetCurrentTask();
+        let icon = if iv.LoadBitmap.is_ok() { iv.LoadBitmap(icon_path.as_ptr()) } else { std::ptr::null_mut() };
+        // The icon must stay valid while the task lives: it is never freed.
+        let rc = iv.SetTaskParameters(task, appname.as_ptr(), title.as_ptr(), icon,
+            bindings::TASK_DONTCHANGE);
+        if iv.SetSubtaskInfo.is_ok() {
+            iv.SetSubtaskInfo(task, 0, title.as_ptr(), std::ptr::null());
+        }
+        log(&format!("task info: task {task}, icon {}, rc {rc}", !icon.is_null()));
+    }
+}
+
 /// File name of the app without .app (also the key in view.json).
 fn app_name() -> String {
     std::env::current_exe()
@@ -1284,6 +1309,7 @@ fn main() {
             Event::Init => unsafe {
                 // inkview-rs runs the handler on the main thread, where IV is set.
                 iv.SetCurrentApplicationAttribute(APPLICATION_ATTRIBUTE_APPLICATION_READER, 1);
+                set_task_info(iv);
                 refresh(true);
                 iv.SetWeakTimer(c"readeck-start".as_ptr(), Some(on_start), 100);
             },
