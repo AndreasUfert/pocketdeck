@@ -22,6 +22,9 @@ may differ. Paths are relative to the user storage `/mnt/ext1`.
 - The UI language is `language=` in `system/config/global.cfg` (ISO 639-1 codes; seen: `de`, `es`, `uk`, `no` (not `nb`),
   `fr`, `cs`, `sk`); it can change while the app is in
   the background, so it is read again on `Foreground`.
+- Dark mode is `screen_mode_inverted=1` in `system/config/global.cfg` (0 when off). The firmware
+  does not invert apps: they have to draw white on black themselves. Like the language it can
+  change while the app is in the background.
 - The user storage is FAT: `std::fs::copy` fails with EPERM (copies are written by hand), and
   file times are shown as UTC.
 - `LoadJPEG` returned nothing for Readeck's thumbnails; Pocketdeck decodes them itself.

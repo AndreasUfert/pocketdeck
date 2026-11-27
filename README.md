@@ -14,7 +14,8 @@ PocketBook e-reader and opens them in the reader's own book viewer.
   syncs once flight mode is off.
 - **No password on the device:** sign-in uses Readeck's device code flow. The app shows a code,
   you confirm it in Readeck on your phone.
-- 20 languages, following the reader's language (see [Languages](#languages)).
+- 20 languages, following the reader's language (see [Languages](#languages)), and the reader's
+  dark mode.
 
 Not affiliated with Readeck or PocketBook.
 

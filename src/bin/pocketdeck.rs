@@ -371,7 +371,7 @@ fn draw_status() {
     };
     unsafe {
         let w = iv.ScreenWidth();
-        iv.FillArea(0, 100, w, HEADER_H - 104, bindings::WHITE as c_int);
+        iv.FillArea(0, 100, w, HEADER_H - 104, col(bindings::WHITE) as c_int);
         draw_status_line(&status, searching);
         iv.PartialUpdate(0, 100, w, HEADER_H - 104);
     }
@@ -382,7 +382,7 @@ fn draw_status_line(status: &str, searching: bool) {
     unsafe {
         let w = iv.ScreenWidth();
         let right = if searching { CROSS + 30 } else { 0 };
-        text(MARGIN, 105, w - 2 * MARGIN - right, 45, 26, bindings::DGRAY, status,
+        text(MARGIN, 105, w - 2 * MARGIN - right, 45, 26, col(bindings::DGRAY), status,
             bindings::ALIGN_LEFT | bindings::VALIGN_MIDDLE | bindings::DOTS);
         if searching {
             iv.DrawBitmap(w - MARGIN - CROSS, 105 + (45 - CROSS) / 2, icon("cross"));
@@ -390,20 +390,24 @@ fn draw_status_line(status: &str, searching: bool) {
     }
 }
 
-/// UI icon bitmaps, made once.
+/// UI icon bitmaps, made once per name and mode (light or dark).
 fn icon(name: &'static str) -> *mut bindings::ibitmap {
     thread_local! {
-        static ICONS: RefCell<HashMap<&'static str, *mut bindings::ibitmap>> = RefCell::new(HashMap::new());
+        static ICONS: RefCell<HashMap<(&'static str, bool), *mut bindings::ibitmap>> = RefCell::new(HashMap::new());
     }
+    let dark = is_dark();
     ICONS.with(|m| {
-        *m.borrow_mut().entry(name).or_insert_with(|| {
+        *m.borrow_mut().entry((name, dark)).or_insert_with(|| {
             use pocketdeck::icons;
-            let g = match name {
+            let mut g = match name {
                 "gear" => icons::gear(ICON as usize),
                 "search" => icons::magnifier(ICON as usize),
                 "star" => icons::star(STAR as usize),
                 _ => icons::cross(CROSS as usize),
             };
+            if dark {
+                g.pixels.iter_mut().for_each(|p| *p = 255 - *p);
+            }
             make_bitmap(&g)
         })
     })
@@ -435,16 +439,16 @@ fn draw() {
     unsafe {
         let w = iv.ScreenWidth();
         let h = iv.ScreenHeight();
-        iv.ClearScreen();
+        iv.FillArea(0, 0, iv.ScreenWidth(), iv.ScreenHeight(), col(bindings::WHITE) as c_int);
 
         if let Some(p) = login {
-            text(MARGIN, h / 5, w - 2 * MARGIN, 140, 48, bindings::BLACK, tr("Sign in"),
+            text(MARGIN, h / 5, w - 2 * MARGIN, 140, 48, col(bindings::BLACK), tr("Sign in"),
                 bindings::ALIGN_CENTER);
             let body = fill(
                 tr("Open on your phone:\n{url}\n\nand confirm this code:\n\n{code}\n\n(valid for {min} minutes)"),
                 &[("url", &p.verification_uri), ("code", &p.user_code), ("min", &(p.expires_in / 60))],
             );
-            text(MARGIN, h / 5 + 180, w - 2 * MARGIN, h / 2, 34, bindings::BLACK, &body,
+            text(MARGIN, h / 5 + 180, w - 2 * MARGIN, h / 2, 34, col(bindings::BLACK), &body,
                 bindings::ALIGN_CENTER);
             iv.FullUpdate();
             return;
@@ -457,13 +461,13 @@ fn draw() {
         }
 
         // Header
-        text(MARGIN, 30, w - 2 * MARGIN - 2 * ICON_TAP, 70, 48, bindings::BLACK, "Pocketdeck",
+        text(MARGIN, 30, w - 2 * MARGIN - 2 * ICON_TAP, 70, 48, col(bindings::BLACK), "Pocketdeck",
             bindings::ALIGN_LEFT | bindings::VALIGN_MIDDLE);
         let iy = 30 + (70 - ICON) / 2;
         iv.DrawBitmap(w - MARGIN - ICON, iy, icon("gear"));
         iv.DrawBitmap(w - MARGIN - ICON_TAP - ICON, iy, icon("search"));
         draw_status_line(&status, searching);
-        iv.DrawLine(0, HEADER_H - 2, w, HEADER_H - 2, bindings::BLACK as c_int);
+        iv.DrawLine(0, HEADER_H - 2, w, HEADER_H - 2, col(bindings::BLACK) as c_int);
 
         // Rows
         let per_page = rows_per_page();
@@ -479,7 +483,7 @@ fn draw() {
             } else {
                 tr("No articles.\nShared articles appear here after syncing.")
             };
-            text(MARGIN, HEADER_H + 80, w - 2 * MARGIN, 200, 32, bindings::DGRAY, msg,
+            text(MARGIN, HEADER_H + 80, w - 2 * MARGIN, 200, 32, col(bindings::DGRAY), msg,
                 bindings::ALIGN_CENTER);
         }
         for (i, a) in articles.iter().skip(page * per_page).take(per_page).enumerate() {
@@ -491,7 +495,7 @@ fn draw() {
             let ty = y + (ROW_H - THUMB_H) / 2;
             let bmp = thumb(&a.id);
             if bmp.is_null() {
-                iv.DrawRect(MARGIN, ty, THUMB_W, THUMB_H, bindings::LGRAY as c_int);
+                iv.DrawRect(MARGIN, ty, THUMB_W, THUMB_H, col(bindings::LGRAY) as c_int);
             } else {
                 let b = &*bmp;
                 iv.DrawBitmap(MARGIN + (THUMB_W - b.width as c_int) / 2,
@@ -500,7 +504,7 @@ fn draw() {
 
             let tx = MARGIN + THUMB_W + 30;
             let tw = w - tx - MARGIN;
-            let title_color = if read { bindings::DGRAY } else { bindings::BLACK };
+            let title_color = if read { col(bindings::DGRAY) } else { col(bindings::BLACK) };
             text(tx, y + 22, tw, 88, 34, title_color, &a.title,
                 bindings::ALIGN_LEFT | bindings::VALIGN_TOP | bindings::DOTS);
 
@@ -523,9 +527,9 @@ fn draw() {
             } else {
                 (tx, tw)
             };
-            text(mx, y + 120, mw, 40, 26, bindings::DGRAY, &meta,
+            text(mx, y + 120, mw, 40, 26, col(bindings::DGRAY), &meta,
                 bindings::ALIGN_LEFT | bindings::VALIGN_MIDDLE | bindings::DOTS);
-            iv.DrawLine(MARGIN, y + ROW_H - 1, w - MARGIN, y + ROW_H - 1, bindings::LGRAY as c_int);
+            iv.DrawLine(MARGIN, y + ROW_H - 1, w - MARGIN, y + ROW_H - 1, col(bindings::LGRAY) as c_int);
         }
 
         // Footer
@@ -534,7 +538,7 @@ fn draw() {
         } else {
             String::new()
         };
-        text(MARGIN, h - FOOTER_H, w - 2 * MARGIN, FOOTER_H, 24, bindings::DGRAY, &footer,
+        text(MARGIN, h - FOOTER_H, w - 2 * MARGIN, FOOTER_H, 24, col(bindings::DGRAY), &footer,
             bindings::ALIGN_CENTER | bindings::VALIGN_MIDDLE);
 
         iv.FullUpdate();
@@ -566,11 +570,11 @@ fn draw_settings(status: &str, server: Option<&str>, user: Option<&str>) {
     unsafe {
         let w = iv.ScreenWidth();
         let h = iv.ScreenHeight();
-        text(MARGIN, 30, w - 2 * MARGIN, 70, 48, bindings::BLACK, tr("Settings"),
+        text(MARGIN, 30, w - 2 * MARGIN, 70, 48, col(bindings::BLACK), tr("Settings"),
             bindings::ALIGN_LEFT | bindings::VALIGN_MIDDLE);
-        text(MARGIN, 105, w - 2 * MARGIN, 45, 26, bindings::DGRAY, status,
+        text(MARGIN, 105, w - 2 * MARGIN, 45, 26, col(bindings::DGRAY), status,
             bindings::ALIGN_LEFT | bindings::VALIGN_MIDDLE | bindings::DOTS);
-        iv.DrawLine(0, HEADER_H - 2, w, HEADER_H - 2, bindings::BLACK as c_int);
+        iv.DrawLine(0, HEADER_H - 2, w, HEADER_H - 2, col(bindings::BLACK) as c_int);
         let flight = STATE.lock().unwrap().as_ref().is_some_and(|s| s.flight);
         let signed = signed_in();
         for (i, label) in settings_items(signed).iter().enumerate() {
@@ -581,20 +585,20 @@ fn draw_settings(status: &str, server: Option<&str>, user: Option<&str>) {
                 _ => String::new(),
             };
             if value.is_empty() {
-                let color = if needs_network(i, signed) && flight { bindings::LGRAY } else { bindings::BLACK };
+                let color = if needs_network(i, signed) && flight { col(bindings::LGRAY) } else { col(bindings::BLACK) };
                 text(MARGIN, y, w - 2 * MARGIN, SETTINGS_ROW_H, 36, color, label,
                     bindings::ALIGN_LEFT | bindings::VALIGN_MIDDLE);
             } else {
-                text(MARGIN, y + 25, w - 2 * MARGIN, 45, 26, bindings::DGRAY, label,
+                text(MARGIN, y + 25, w - 2 * MARGIN, 45, 26, col(bindings::DGRAY), label,
                     bindings::ALIGN_LEFT | bindings::VALIGN_MIDDLE);
-                text(MARGIN, y + 70, w - 2 * MARGIN, 50, 34, bindings::BLACK, &value,
+                text(MARGIN, y + 70, w - 2 * MARGIN, 50, 34, col(bindings::BLACK), &value,
                     bindings::ALIGN_LEFT | bindings::VALIGN_MIDDLE | bindings::DOTS);
             }
             iv.DrawLine(MARGIN, y + SETTINGS_ROW_H - 1, w - MARGIN, y + SETTINGS_ROW_H - 1,
-                bindings::LGRAY as c_int);
+                col(bindings::LGRAY) as c_int);
         }
         let footer = format!("Pocketdeck {} · {}", env!("CARGO_PKG_VERSION"), tr("Readeck client for PocketBook"));
-        text(MARGIN, h - FOOTER_H, w - 2 * MARGIN, FOOTER_H, 24, bindings::DGRAY, &footer,
+        text(MARGIN, h - FOOTER_H, w - 2 * MARGIN, FOOTER_H, 24, col(bindings::DGRAY), &footer,
             bindings::ALIGN_CENTER | bindings::VALIGN_MIDDLE);
         iv.FullUpdate();
     }
@@ -851,11 +855,40 @@ unsafe extern "C" fn on_server_entered(text: *mut std::ffi::c_char) {
 
 /// The device language: "language=" in global.cfg (current even while we run), else the
 /// firmware's currentLang() (read once at process start). Returns true if it changed.
+/// The firmware's dark mode ("screen_mode_inverted=1" in global.cfg, checked on firmware 6.10).
+static DARK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+fn is_dark() -> bool {
+    DARK.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Colour for drawing: as given in light mode, inverted in dark mode (white text on black).
+/// Thumbnails are drawn unchanged.
+fn col(c: u32) -> u32 {
+    if is_dark() { 0xFF_FF_FF - (c & 0xFF_FF_FF) } else { c }
+}
+
+/// A value from the firmware's global.cfg.
+fn global_cfg(key: &str) -> Option<String> {
+    let prefix = format!("{key}=");
+    std::fs::read_to_string("/mnt/ext1/system/config/global.cfg")
+        .ok()?
+        .lines()
+        .find_map(|l| l.strip_prefix(&prefix).map(|v| v.trim().to_string()))
+}
+
+/// Follows the firmware's dark mode; true if it changed.
+fn update_dark_mode() -> bool {
+    let dark = global_cfg("screen_mode_inverted").as_deref() == Some("1");
+    let changed = DARK.swap(dark, std::sync::atomic::Ordering::Relaxed) != dark;
+    if changed {
+        log(&format!("dark mode {dark}"));
+    }
+    changed
+}
+
 fn update_language() -> bool {
-    let from_cfg = std::fs::read_to_string("/mnt/ext1/system/config/global.cfg")
-        .ok()
-        .and_then(|t| t.lines().find_map(|l| l.strip_prefix("language=").map(|v| v.trim().to_string())))
-        .filter(|v| !v.is_empty());
+    let from_cfg = global_cfg("language").filter(|v| !v.is_empty());
     let lang = from_cfg.unwrap_or_else(|| unsafe {
         let p = iv().currentLang();
         if p.is_null() { String::new() } else { std::ffi::CStr::from_ptr(p).to_string_lossy().into_owned() }
@@ -1378,6 +1411,7 @@ fn main() {
     let iv: &'static Inkview = Box::leak(Box::new(inkview::load()));
     IV.with(|c| c.set(Some(iv)));
     update_language();
+    update_dark_mode();
     let cfg = Config::load(Path::new(STATE_DIR));
     update(|s| {
         s.articles = sync::local_articles(Path::new(ARTICLE_DIR));
@@ -1406,7 +1440,7 @@ fn main() {
                     c.set(v);
                     r
                 });
-                let lang_changed = update_language();
+                let lang_changed = update_language() | update_dark_mode();
                 check_flight_mode();
                 // The firmware restores our last screen after Foreground and writes the reader
                 // position about then: record and draw a moment later (on_redraw).

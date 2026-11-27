@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5
+
+- Follows the reader's dark mode: white on black, thumbnails unchanged.
+
 ## 0.1.4
 
 - Favourites: long press an article to add it to or remove it from the favourites in Readeck;
