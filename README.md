@@ -8,74 +8,160 @@ PocketBook e-reader and opens them in the reader's own book viewer.
   progress, and progress made elsewhere (e.g. on your phone) shows up on the reader.
 - **Nothing piles up:** an article you finished is archived in Readeck after 7 days and removed
   from the reader. Archived or deleted in Readeck? Gone from the reader at the next sync.
-  Long press an article to archive it right away or to mark it as unread.
 - **Stays out of the library:** articles live in a hidden folder, not in the reader's library or
   PocketBook Cloud.
 - **Offline friendly:** in flight mode the app just shows what is already on the device and
   syncs once flight mode is off.
 - **No password on the device:** sign-in uses Readeck's device code flow. The app shows a code,
   you confirm it in Readeck on your phone.
-- English, German, Spanish and French, following the reader's language. Adding a language is
-  one table in `src/i18n.rs`.
+- English, German, Spanish and French, following the reader's language.
 
 Not affiliated with Readeck or PocketBook.
 
 ## Status
 
-Early, but in daily use. Tested on a **PocketBook Verse Pro (PB634) with firmware 6.10**. Other
-devices with firmware 6.10 will probably work; older firmware needs a different SDK feature (see
-[Building](#building)) and is untested.
+Pocketdeck is a small project, made for one reader in one household and in daily use there.
+It does what it does reliably, but it is young: expect rough edges on devices and firmware
+versions nobody has tried yet.
+
+- **Tested:** PocketBook Verse Pro (PB634), firmware 6.10 (U634.6.10.3425), Readeck 0.23.
+- **Probably works:** other PocketBook models with firmware 6.10.
+- **Untested:** other firmware versions (see [Compatibility](#compatibility)).
+
+Bug reports, reports from other devices, translations and pull requests are welcome. Please open
+an [issue](https://codeberg.org/AndreasUfert/pocketdeck/issues).
 
 ## Installing
 
-1. Connect the reader via USB.
-2. Download `pocketdeck.app` from the [releases](https://codeberg.org/AndreasUfert/pocketdeck/releases)
-   and copy it into the folder `applications/` on the reader.
+1. Download `pocketdeck.app` from the [releases](https://codeberg.org/AndreasUfert/pocketdeck/releases)
+   and check it against `SHA256SUMS` (`shasum -a 256 pocketdeck.app`).
+2. Connect the reader via USB and copy `pocketdeck.app` into the folder `applications/` on the reader.
    On macOS: `cp -X pocketdeck.app /Volumes/<reader>/applications/ && dot_clean -m /Volumes/<reader>/applications`
    (otherwise macOS leaves `._` files behind).
-3. Eject, start **Pocketdeck** from the app list.
-4. Enter the address of your Readeck server, then confirm the code shown on the reader in Readeck.
+3. Eject and start **Pocketdeck** from the app list.
 
-On first start the app adds its name and icon to the app list (`system/config/desktop/view.json`,
-a backup of the original is kept). They appear after the next restart of the reader.
+On first start the app adds its name and icon to the app list. They appear after the next restart
+of the reader; until then the app is listed by its file name.
 
-## Removing
+**Updating:** copy the new `pocketdeck.app` over the old one. Sign-in, articles and reading
+progress are kept.
 
-Settings (gear icon) → **Remove Pocketdeck from this device**. This revokes the app's token in
-Readeck, removes the app list entry and icons, deletes the downloaded articles, the app's data and
-the app itself. Your articles stay in Readeck.
+## Setting up
 
-## Where things are on the reader
+1. Start Pocketdeck. It asks for the address of your Readeck server, e.g.
+   `https://readeck.example.org`.
+2. The app connects to Wi-Fi and shows a **code** and an address.
+3. On your phone or computer, signed in to Readeck as the person who will read on this device,
+   open the address and confirm the code (valid for a few minutes).
+4. The app downloads your unread articles. Done.
+
+The reader needs to reach your Readeck server over HTTPS. The app brings its own list of
+certificate authorities, so a certificate from a public CA (e.g. Let's Encrypt) works out of the
+box; a self-signed certificate does not.
+
+## Using it
+
+- **Open the app:** it syncs right away (new articles, progress, clean-up) and shows the list
+  meanwhile. The line under the title says what it is doing.
+- **Read:** tap an article. It opens in the reader. Close the book (back arrow) to return to the
+  list.
+- **Turn list pages:** with the page buttons.
+- **Search:** the magnifier filters the list by title and site; the cross clears the search.
+- **Long press** an article (hold for about half a second):
+  - **Archive now:** archives it in Readeck and removes it from the reader.
+  - **Mark as unread:** sets its progress back to 0 %.
+- **Settings** (gear icon): server address, sign in or out, **Sync now**, remove the app.
+- **Flight mode:** the app does not try to connect and shows what is on the device. Reading
+  progress is kept and sent once flight mode is off; the app then syncs by itself.
+
+The list shows for each article its site, reading time and state: *new*, a percentage, or *read*.
+
+## How Pocketdeck decides
+
+- **Readeck is the source of truth.** The reader holds the unread, non-archived articles of
+  your Readeck account. An article archived or deleted in Readeck is removed from the reader at
+  the next sync.
+- **Reading progress:** the page you leave an article on counts. Leaving it on the last page
+  means read (100 %); flipping to the end to look at the sources and going back does not. Every
+  change is sent to Readeck. A value changed in Readeck since the last sync (e.g. read further on
+  your phone) is taken over, unless the reader has a newer change of its own that was not sent
+  yet.
+- **Archiving:** an article that has been read for **7 days** is archived in Readeck and removed
+  from the reader at the next sync. Opening it again and leaving it before the end stops the
+  clock.
+- **Only articles:** Readeck bookmarks of type *article* with extracted content. Photos and
+  videos are skipped.
+
+## Privacy and data
+
+- The app talks to **your Readeck server only**: no telemetry, no other servers. During sign-in it
+  registers itself with your server as an OAuth client named "Pocketdeck (PocketBook)", with this
+  project page as its address.
+- The token may read and change bookmarks (`bookmarks:read`, `bookmarks:write`): needed to report
+  progress and to archive. It is stored on the reader in `system/config/pocketdeck/token` and can
+  be revoked any time in Readeck or with **Sign out** in the app.
+
+### Where things are on the reader
 
 | Path | Content |
 |---|---|
 | `applications/pocketdeck.app` | the app |
 | `applications/icons/pocketdeck*.bmp` | icons for the app list |
 | `.pocketdeck/` | articles (`<id>.epub`), thumbnails, list index, reading progress |
-| `system/config/pocketdeck/` | server address, token, log (`log.txt`) |
+| `system/config/pocketdeck/` | server address, token, log (`log.txt`), backup of `view.json` |
+| `system/config/desktop/view.json` | the firmware's app list; the app adds the entry `U_pocketdeck` |
 
-## Building
+`.pocketdeck/` belongs to the app: files you put there may be deleted.
+
+## Troubleshooting
+
+| Message or behaviour | What it means |
+|---|---|
+| *No Wi-Fi – showing what is already here* | The reader could not connect to Wi-Fi. |
+| *Readeck not reachable – showing what is already here* | Wi-Fi works, but the server does not answer (address, DNS, firewall, server down). |
+| *Readeck has a problem (5xx) – try again later* | The server answered with an error. Check Readeck's logs. |
+| *No Readeck at this address (Settings → Server)* | The address points to something that is not Readeck, or to the wrong path. |
+| *Device storage is full* | Free some space on the reader. |
+| The sign-in code appears again | The token was revoked in Readeck. Confirm the new code. |
+| No name or icon in the app list | Restart the reader once after the first start. |
+
+Details of every error are in `system/config/pocketdeck/log.txt`; please attach the relevant part
+to bug reports (it contains no token).
+
+## Removing
+
+Settings (gear icon) → **Remove Pocketdeck from this device**. This revokes the app's token in
+Readeck, removes the app list entry and icons, deletes the downloaded articles, the app's data and
+the app itself. Your articles stay in Readeck. The app list updates after a restart of the reader.
+
+## Compatibility
+
+The app loads the firmware's `libinkview.so` at runtime through
+[inkview-rs](https://github.com/simmsb/inkview-rs), whose bindings exist per SDK version. Releases
+are built with the feature `sdk-6-10` for firmware 6.10. For other firmware lines, building with
+`sdk-5-19`, `sdk-6-5`, `sdk-6-8` or `sdk-6-11` may work; this is untested. If you try it, please
+report the result in an issue.
+
+How the app finds reading positions and registers in the app list relies on undocumented firmware
+behaviour, described in [docs/firmware-notes.md](docs/firmware-notes.md). A firmware update may
+change it.
+
+## Development
 
 Requires Docker. The build image contains Rust, Zig and
 [cargo-zigbuild](https://github.com/rust-cross/cargo-zigbuild); the app is cross-compiled for
-`armv7-unknown-linux-gnueabi` against glibc 2.23 and uses
-[inkview-rs](https://github.com/simmsb/inkview-rs) (feature `sdk-6-10`).
+`armv7-unknown-linux-gnueabi` against glibc 2.23.
 
-```sh
-scripts/build.sh          # → out/pocketdeck.app
-```
+| Script | Purpose |
+|---|---|
+| `scripts/build.sh` | build `out/pocketdeck.app` |
+| `scripts/test.sh` | run the unit tests on the host |
+| `scripts/cli.sh` | build and run `readeck-cli`, to try the Readeck side (sign-in, list, download) without a reader: `READECK_URL=https://readeck.example.org scripts/cli.sh login` |
+| `scripts/icons.sh` | render the icons in `assets/` |
+| `scripts/release.sh` | tag, build and (with `--publish`) upload a release to Codeberg |
 
-`scripts/test.sh` runs the unit tests. `scripts/release.sh` tags a release, builds it into
-`dist/` and, with `--publish`, uploads it to Codeberg.
-
-`scripts/cli.sh` builds and runs `readeck-cli`, a small host tool to try the Readeck side
-(sign-in, list, download) without a reader:
-
-```sh
-READECK_URL=https://readeck.example.org scripts/cli.sh login
-```
-
-Technical notes about the firmware (where it keeps reading progress, how the app list works, …):
+There is no emulator: changes to the app are tested by copying it to a reader. Code layout and
+rules for contributors (and AI agents): [AGENTS.md](AGENTS.md). Device internals:
 [docs/firmware-notes.md](docs/firmware-notes.md).
 
 ## How this was made
@@ -83,6 +169,13 @@ Technical notes about the firmware (where it keeps reading progress, how the app
 Pocketdeck was built with [Claude](https://claude.ai) (AI), which wrote much of the code. The
 design, the decisions and all testing on a real reader were done by me. Commits written together
 with Claude say so in a `Co-Authored-By` line.
+
+## Credits
+
+- [Readeck](https://readeck.org) by Olivier Meunier, whose logo the icon is derived from.
+- [inkview-rs](https://github.com/simmsb/inkview-rs), Rust bindings for PocketBook's InkView.
+- [plop-reader](https://github.com/pmartin/plop-reader), a wallabag client for PocketBook, which
+  showed that this kind of app works on these devices.
 
 ## License
 
