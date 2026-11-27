@@ -4,6 +4,7 @@
 
 - The project moved from Codeberg to GitHub; the app registers with Readeck using the new
   project address. Existing sign-ins keep working.
+- Releases now ship the app as `pocketdeck-<version>.zip` (GitHub does not accept `.app` files).
 
 ## 0.1.1
 

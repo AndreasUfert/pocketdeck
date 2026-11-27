@@ -47,8 +47,8 @@ an [issue](https://github.com/AndreasUfert/pocketdeck/issues).
 
 ## Installing
 
-1. Download `pocketdeck.app` from the [releases](https://github.com/AndreasUfert/pocketdeck/releases)
-   and check it against `SHA256SUMS` (`shasum -a 256 pocketdeck.app`).
+1. Download `pocketdeck-<version>.zip` from the [releases](https://github.com/AndreasUfert/pocketdeck/releases),
+   unzip it and check `pocketdeck.app` against `SHA256SUMS` (`shasum -a 256 pocketdeck.app`).
 2. Connect the reader via USB and copy `pocketdeck.app` into the folder `applications/` on the reader.
    On macOS: `cp -X pocketdeck.app /Volumes/<reader>/applications/ && dot_clean -m /Volumes/<reader>/applications`
    (otherwise macOS leaves `._` files behind).

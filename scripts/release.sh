@@ -50,7 +50,9 @@ dist=dist/$tag
 rm -rf "$dist"
 mkdir -p "$dist"
 cp out/pocketdeck.app "$dist/"
-(cd "$dist" && shasum -a 256 pocketdeck.app > SHA256SUMS)
+# GitHub does not accept release files ending in .app: ship it zipped.
+zip_name=pocketdeck-$version.zip
+(cd "$dist" && zip -q -X "$zip_name" pocketdeck.app && shasum -a 256 pocketdeck.app "$zip_name" > SHA256SUMS)
 echo "built $dist:"
 cat "$dist/SHA256SUMS"
 
@@ -68,10 +70,11 @@ case $release_id in
     ''|null) echo "creating the release failed" >&2; exit 1 ;;
 esac
 
-for f in pocketdeck.app SHA256SUMS; do
+for f in "$zip_name" SHA256SUMS; do
     curl -sSf -X POST "$uploads/releases/$release_id/assets?name=$f" \
         -H "Authorization: Bearer $GITHUB_TOKEN" -H "Content-Type: application/octet-stream" \
-        --data-binary "@$dist/$f" >/dev/null
+        --data-binary "@$dist/$f" >/dev/null \
+        || { echo "uploading $f failed" >&2; exit 1; }
     echo "uploaded $f"
 done
 echo "https://github.com/$repo/releases/tag/$tag"
