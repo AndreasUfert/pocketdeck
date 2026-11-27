@@ -88,7 +88,7 @@ impl std::error::Error for UiError {}
 
 /// Translation tables: English text → translation. Every table has the same keys (tested).
 /// Several codes may share a table: the firmware's language codes are not documented for all
-/// languages (only de, es and fr are confirmed).
+/// languages (confirmed on firmware 6.10: de, es, fr, cs, sk).
 const LANGUAGES: &[(&str, &[(&str, &str)])] = &[
     ("de", DE),
     ("es", ES),
