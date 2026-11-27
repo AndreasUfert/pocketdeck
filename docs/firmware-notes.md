@@ -57,6 +57,9 @@ may differ. Paths are relative to the user storage `/mnt/ext1`.
   ones were not shown.
 - Changes show after a restart of the reader. `hash.txt` next to it holds an MD5 of the original
   `view.json`, apparently to detect user changes on firmware updates.
+- The task list (task manager) does not use `view.json`: it shows the file name and a default
+  icon unless the app calls `SetTaskParameters(GetCurrentTask(), appname, name, icon,
+  TASK_DONTCHANGE)` (icon from `LoadBitmap`) and `SetSubtaskInfo(task, 0, name, NULL)` at start.
 - The firmware's icons are line drawings, roughly 75 px high on a 128 px square; in dark mode it
   inverts all icons, user icons included.
 

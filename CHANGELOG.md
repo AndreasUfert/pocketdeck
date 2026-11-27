@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Name and icon in the reader's task list.
+
 ## 0.1.2
 
 - The project moved from Codeberg to GitHub; the app registers with Readeck using the new
