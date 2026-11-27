@@ -25,6 +25,9 @@ pub struct Article {
     /// Progress in Readeck (0..=100) at the last sync, e.g. read on the phone.
     #[serde(default)]
     pub read_progress: u32,
+    /// Favourite in Readeck at the last sync.
+    #[serde(default)]
+    pub is_marked: bool,
 }
 
 impl From<&Bookmark> for Article {
@@ -36,6 +39,7 @@ impl From<&Bookmark> for Article {
             created: b.created.clone(),
             reading_time: b.reading_time,
             read_progress: b.read_progress,
+            is_marked: b.is_marked,
         }
     }
 }
@@ -64,6 +68,17 @@ fn write_index(dir: &Path, list: &[Article]) -> Result<()> {
     let tmp = dir.join("index.json.part");
     std::fs::write(&tmp, serde_json::to_vec_pretty(list)?)?;
     std::fs::rename(&tmp, index_path(dir))?;
+    Ok(())
+}
+
+/// Updates the favourite flag of an article in the local index (the change itself is sent to
+/// Readeck separately), so the list shows it right away and after the change was sent.
+pub fn set_marked_local(dir: &Path, id: &str, marked: bool) -> Result<()> {
+    let mut list = local_articles(dir);
+    if let Some(a) = list.iter_mut().find(|a| a.id == id) {
+        a.is_marked = marked;
+        write_index(dir, &list)?;
+    }
     Ok(())
 }
 

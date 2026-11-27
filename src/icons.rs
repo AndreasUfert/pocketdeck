@@ -62,6 +62,32 @@ pub fn gear(size: usize) -> Gray {
     })
 }
 
+/// Five-pointed star, filled (favourite).
+pub fn star(size: usize) -> Gray {
+    // Ten corners alternating between tip (radius 1.0) and notch (0.42), first tip at the top;
+    // shifted down a little so the star sits in the middle of its box.
+    let pts: Vec<(f32, f32)> = (0..10)
+        .map(|i| {
+            let r = if i % 2 == 0 { 1.0 } else { 0.42 };
+            let a = i as f32 * PI / 5.0;
+            (r * a.sin(), -r * a.cos() + 0.08)
+        })
+        .collect();
+    render(size, |x, y| {
+        // Even-odd ray casting.
+        let mut inside = false;
+        let mut j = pts.len() - 1;
+        for i in 0..pts.len() {
+            let ((xi, yi), (xj, yj)) = (pts[i], pts[j]);
+            if (yi > y) != (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi {
+                inside = !inside;
+            }
+            j = i;
+        }
+        inside
+    })
+}
+
 /// Cross (to clear the search).
 pub fn cross(size: usize) -> Gray {
     render(size, |x, y| {
@@ -88,7 +114,7 @@ mod tests {
 
     #[test]
     fn icons_have_ink() {
-        for (name, g) in [("magnifier", magnifier(24)), ("gear", gear(24)), ("cross", cross(16))] {
+        for (name, g) in [("magnifier", magnifier(24)), ("gear", gear(24)), ("cross", cross(16)), ("star", star(24))] {
             println!("{name}\n{}", ascii(&g));
             let dark = g.pixels.iter().filter(|&&p| p < 128).count();
             assert!(dark > g.pixels.len() / 10, "{name} too light");

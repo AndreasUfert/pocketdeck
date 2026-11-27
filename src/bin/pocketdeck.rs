@@ -48,6 +48,8 @@ const ICON: c_int = 60;
 const ICON_TAP: c_int = 110;
 /// Clear-search cross at the right end of the status line.
 const CROSS: c_int = 30;
+/// Favourite star in the list.
+const STAR: c_int = 26;
 const SETTINGS_ROW_H: c_int = 150;
 
 // ---------------------------------------------------------------------------------------------
@@ -63,6 +65,8 @@ struct State {
     articles: Vec<Article>,
     /// Reading progress per article ID from the firmware's books.db.
     progress: HashMap<String, f32>,
+    /// Favourites changed on the device and not yet in Readeck (wins over `Article::is_marked`).
+    marks: HashMap<String, bool>,
     busy: bool,
     dirty: bool,
     /// Settings screen instead of the list.
@@ -144,12 +148,21 @@ fn load_progress() {
         }
         Err(e) => log(&format!("progress: {e:#}")),
     }
-    update(|s| s.progress = merged);
+    let marks = tr.pending_marks().into_iter().collect();
+    update(|s| {
+        s.progress = merged;
+        s.marks = marks;
+    });
+}
+
+/// Favourite as shown in the list.
+fn is_favourite(s: &State, a: &Article) -> bool {
+    s.marks.get(&a.id).copied().unwrap_or(a.is_marked)
 }
 
 /// Sends the progress to Readeck right away if Wi-Fi is up; otherwise the next sync does.
 fn report_progress() {
-    if tracking().pending().is_empty() {
+    if !tracking().has_pending() {
         return;
     }
     let online = unsafe { iv().QueryNetwork() } as u32 & bindings::NET_CONNECTED != 0;
@@ -167,7 +180,7 @@ fn push_pending() {
     };
     let client = Client::new(agent(), &server, &token);
     let mut tr = tracking();
-    if tr.pending().is_empty() {
+    if !tr.has_pending() {
         return;
     }
     let (sent, failed) = tr.push(&client);
@@ -340,6 +353,7 @@ fn list_signature() -> u64 {
         for a in &s.visible() {
             a.id.hash(&mut h);
             s.progress.get(&a.id).map(|p| (p * 100.0).round() as i32).hash(&mut h);
+            is_favourite(s, a).hash(&mut h);
         }
     }
     PAGE.with(|p| p.get()).hash(&mut h);
@@ -387,6 +401,7 @@ fn icon(name: &'static str) -> *mut bindings::ibitmap {
             let g = match name {
                 "gear" => icons::gear(ICON as usize),
                 "search" => icons::magnifier(ICON as usize),
+                "star" => icons::star(STAR as usize),
                 _ => icons::cross(CROSS as usize),
             };
             make_bitmap(&g)
@@ -408,12 +423,14 @@ fn refresh(force: bool) {
 
 fn draw() {
     let iv = iv();
-    let (status, login, articles, progress, settings, server, user, searching) = {
+    let (status, login, articles, progress, settings, server, user, searching, favourites) = {
         let mut guard = STATE.lock().unwrap();
         let s = guard.get_or_insert_with(State::default);
+        let favourites: std::collections::HashSet<String> =
+            s.articles.iter().filter(|a| is_favourite(s, a)).map(|a| a.id.clone()).collect();
         s.dirty = false;
         (s.status_line(), s.login.clone(), s.visible(), s.progress.clone(),
-            s.settings, s.server.clone(), s.user.clone(), s.query.is_some())
+            s.settings, s.server.clone(), s.user.clone(), s.query.is_some(), favourites)
     };
     unsafe {
         let w = iv.ScreenWidth();
@@ -499,7 +516,14 @@ fn draw() {
             if let Some(v) = p.filter(|v| *v > 0.0 && *v < READ_DONE) {
                 meta.push_str(&fill(tr(" · {p} % read"), &[("p", &((v * 100.0).round() as i32))]));
             }
-            text(tx, y + 120, tw, 40, 26, bindings::DGRAY, &meta,
+            // Favourites get a star in front of the meta line.
+            let (mx, mw) = if favourites.contains(&a.id) {
+                iv.DrawBitmap(tx, y + 120 + (40 - STAR) / 2, icon("star"));
+                (tx + STAR + 10, tw - STAR - 10)
+            } else {
+                (tx, tw)
+            };
+            text(mx, y + 120, mw, 40, 26, bindings::DGRAY, &meta,
                 bindings::ALIGN_LEFT | bindings::VALIGN_MIDDLE | bindings::DOTS);
             iv.DrawLine(MARGIN, y + ROW_H - 1, w - MARGIN, y + ROW_H - 1, bindings::LGRAY as c_int);
         }
@@ -899,22 +923,66 @@ unsafe extern "C" fn on_search_entered(text: *mut std::ffi::c_char) {
     set_query(if q.is_empty() { None } else { Some(q) });
 }
 
-/// Long press on an article: archive now / mark as unread / cancel.
-fn open_article_menu(a: Article) {
-    let title = cstr(&a.title);
+/// Long press on an article: the firmware's popup menu (archive now, mark as unread, favourite).
+/// Tapping outside the menu cancels it.
+fn open_article_menu(a: Article, y: c_int) {
+    let favourite = {
+        let guard = STATE.lock().unwrap();
+        guard.as_ref().is_some_and(|s| is_favourite(s, &a))
+    };
+    let items: [(u32, i16, String); 4] = [
+        (bindings::ITEM_HEADER, 0, a.title.clone()),
+        (bindings::ITEM_ACTIVE, MENU_ARCHIVE, tr("Archive now").into()),
+        (bindings::ITEM_ACTIVE, MENU_UNREAD, tr("Mark as unread").into()),
+        if favourite {
+            (bindings::ITEM_ACTIVE, MENU_UNFAVOURITE, tr("Remove from favourites").into())
+        } else {
+            (bindings::ITEM_ACTIVE, MENU_FAVOURITE, tr("Add to favourites").into())
+        },
+    ];
     MENU_ARTICLE.with(|m| *m.borrow_mut() = Some(a));
-    let (b1, b2, b3) = (cstr(tr("Archive now")), cstr(tr("Mark as unread")), cstr(tr("Cancel")));
-    let text = cstr("");
-    unsafe {
-        iv().Dialog3(bindings::ICON_QUESTION as c_int, title.as_ptr(), text.as_ptr(),
-            b1.as_ptr(), b2.as_ptr(), b3.as_ptr(), Some(on_article_menu));
-    }
+    // The firmware keeps pointers to the menu and its texts while it is open: keep them alive
+    // in a thread-local until the next menu replaces them.
+    MENU.with(|m| {
+        let mut m = m.borrow_mut();
+        m.texts = items.iter().map(|(_, _, t)| cstr(t)).collect();
+        m.entries = items
+            .iter()
+            .zip(&m.texts)
+            .map(|((kind, index, _), text)| bindings::imenu {
+                type_: *kind as i16,
+                index: *index,
+                text: text.as_ptr() as *mut _,
+                submenu: std::ptr::null_mut(),
+            })
+            .collect();
+        m.entries.push(bindings::imenu { type_: 0, index: 0, text: std::ptr::null_mut(), submenu: std::ptr::null_mut() });
+        unsafe {
+            iv().OpenMenu(m.entries.as_mut_ptr(), MENU_ARCHIVE as c_int, MARGIN + THUMB_W, y,
+                Some(on_article_menu));
+        }
+    });
 }
 
-unsafe extern "C" fn on_article_menu(button: c_int) {
+const MENU_ARCHIVE: i16 = 1;
+const MENU_UNREAD: i16 = 2;
+const MENU_FAVOURITE: i16 = 3;
+const MENU_UNFAVOURITE: i16 = 4;
+
+#[derive(Default)]
+struct MenuData {
+    texts: Vec<CString>,
+    entries: Vec<bindings::imenu>,
+}
+
+thread_local! {
+    static MENU: RefCell<MenuData> = RefCell::new(MenuData::default());
+}
+
+unsafe extern "C" fn on_article_menu(index: c_int) {
     let Some(a) = MENU_ARTICLE.with(|m| m.borrow_mut().take()) else { return };
-    match button {
-        1 => {
+    match index as i16 {
+        MENU_ARCHIVE => {
             log(&format!("menu: archive {}", a.id));
             let mut tr = tracking();
             tr.archive_now(&a.id);
@@ -922,11 +990,26 @@ unsafe extern "C" fn on_article_menu(button: c_int) {
             // The sync archives it and removes it from the device; offline it stays marked.
             start_sync();
         }
-        2 => {
+        MENU_UNREAD => {
             log(&format!("menu: unread {}", a.id));
             let mut tr = tracking();
             tr.mark_unread(&a.id);
             save_tracking(&tr);
+            load_progress();
+            report_progress();
+            refresh(true);
+        }
+        MENU_FAVOURITE | MENU_UNFAVOURITE => {
+            let marked = index as i16 == MENU_FAVOURITE;
+            log(&format!("menu: favourite {} = {marked}", a.id));
+            let mut tr = tracking();
+            tr.set_mark(&a.id, marked);
+            save_tracking(&tr);
+            if let Err(e) = sync::set_marked_local(Path::new(ARTICLE_DIR), &a.id, marked) {
+                log(&format!("index: {e:#}"));
+            }
+            let articles = sync::local_articles(Path::new(ARTICLE_DIR));
+            update(|s| s.articles = articles);
             load_progress();
             report_progress();
             refresh(true);
@@ -957,7 +1040,7 @@ unsafe extern "C" fn on_long_press() {
         return;
     }
     if let Some(a) = article_at(y) {
-        open_article_menu(a);
+        open_article_menu(a, y);
     }
 }
 
@@ -1182,7 +1265,7 @@ fn sync_once() -> Result<Msg> {
         }
         // Local changes first, so Readeck's values below already include them.
         let mut tr = tracking();
-        if !tr.pending().is_empty() {
+        if tr.has_pending() {
             let (sent, failed) = tr.push(&client);
             save_tracking(&tr);
             log(&format!("reported progress: {sent} sent, {failed} failed"));

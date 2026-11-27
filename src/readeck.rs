@@ -14,6 +14,9 @@ pub struct Bookmark {
     pub created: String,
     #[serde(default)]
     pub is_archived: bool,
+    /// Favourite in Readeck.
+    #[serde(default)]
+    pub is_marked: bool,
     #[serde(default)]
     pub read_progress: u32,
     #[serde(default)]
@@ -76,6 +79,16 @@ impl Client {
             .set("Authorization", &self.auth)
             .send_json(serde_json::json!({ "read_progress": percent.min(100) }))
             .with_context(|| format!("report progress {id}"))?;
+        Ok(())
+    }
+
+    /// Marks or unmarks a bookmark as favourite.
+    pub fn set_marked(&self, id: &str, marked: bool) -> Result<()> {
+        self.agent
+            .request("PATCH", &format!("{}/api/bookmarks/{id}", self.base))
+            .set("Authorization", &self.auth)
+            .send_json(serde_json::json!({ "is_marked": marked }))
+            .with_context(|| format!("set favourite {id}"))?;
         Ok(())
     }
 

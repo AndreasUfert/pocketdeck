@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.4
+
+- Favourites: long press an article to add it to or remove it from the favourites in Readeck;
+  favourites show a star in the list.
+- The long-press menu is now the reader's popup menu; tap outside to close it.
+
 ## 0.1.3
 
 - Name and icon in the reader's task list.

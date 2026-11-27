@@ -84,14 +84,17 @@ box; a self-signed certificate does not.
   list.
 - **Turn list pages:** with the page buttons.
 - **Search:** the magnifier filters the list by title and site; the cross clears the search.
-- **Long press** an article (hold for about half a second):
+- **Long press** an article (hold for about half a second) to open its menu; tap outside to close it:
   - **Archive now:** archives it in Readeck and removes it from the reader.
   - **Mark as unread:** sets its progress back to 0 %.
+  - **Add to favourites** / **Remove from favourites:** marks it as favourite in Readeck (shown
+    with a star). Favourites are archived like any other article and stay findable in Readeck.
 - **Settings** (gear icon): server address, sign in or out, **Sync now**, remove the app.
 - **Flight mode:** the app does not try to connect and shows what is on the device. Reading
   progress is kept and sent once flight mode is off; the app then syncs by itself.
 
-The list shows for each article its site, reading time and state: *new*, a percentage, or *read*.
+The list shows for each article its site, reading time and state: *new*, a percentage, or *read*;
+favourites have a star.
 
 ## Languages
 

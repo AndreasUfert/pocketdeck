@@ -36,6 +36,9 @@ pub struct Track {
     /// Unix time since when the article counts as read (100 %); None while not read.
     #[serde(default)]
     pub read_since: Option<u64>,
+    /// Favourite set or cleared on the device and not yet sent to Readeck.
+    #[serde(default)]
+    pub mark: Option<bool>,
 }
 
 pub fn now() -> u64 {
@@ -158,9 +161,43 @@ impl Tracking {
             .collect()
     }
 
+    /// Favourite changes not yet in Readeck.
+    pub fn pending_marks(&self) -> Vec<(String, bool)> {
+        self.tracks.iter().filter_map(|(id, t)| t.mark.map(|m| (id.clone(), m))).collect()
+    }
+
+    /// Anything to send to Readeck (progress or favourites).
+    pub fn has_pending(&self) -> bool {
+        !self.pending().is_empty() || !self.pending_marks().is_empty()
+    }
+
+    /// Sets or clears the favourite on the device; sent with the next push.
+    pub fn set_mark(&mut self, id: &str, marked: bool) {
+        self.tracks.entry(id.to_string()).or_default().mark = Some(marked);
+    }
+
+    /// Favourite state as shown: a change not yet sent wins over Readeck's value.
+    pub fn marked(&self, id: &str, in_readeck: bool) -> bool {
+        self.tracks.get(id).and_then(|t| t.mark).unwrap_or(in_readeck)
+    }
+
     /// Sends pending changes; returns (sent, failed).
     pub fn push(&mut self, client: &Client) -> (usize, usize) {
         let (mut sent, mut failed) = (0, 0);
+        for (id, marked) in self.pending_marks() {
+            match client.set_marked(&id, marked) {
+                Ok(()) => {
+                    if let Some(t) = self.tracks.get_mut(&id) {
+                        t.mark = None;
+                    }
+                    sent += 1;
+                }
+                Err(e) if is_not_found(&e) => {
+                    self.tracks.remove(&id);
+                }
+                Err(_) => failed += 1,
+            }
+        }
         for (id, percent) in self.pending() {
             match client.set_read_progress(&id, percent) {
                 Ok(()) => {
@@ -254,6 +291,20 @@ mod tests {
         assert_eq!(tr.pending(), vec![("a".to_string(), 0)]);
         tr.archive_now("b");
         assert_eq!(tr.due_for_archive(7 * 86400), vec!["b".to_string()]);
+    }
+
+    #[test]
+    fn favourite_is_pending_until_sent() {
+        let mut tr = t("/tmp");
+        assert!(!tr.marked("a", false));
+        tr.set_mark("a", true);
+        assert!(tr.marked("a", false), "local change wins");
+        assert!(tr.has_pending());
+        assert!(tr.pending().is_empty(), "no progress to send");
+        assert!(tr.due_for_archive(0).is_empty(), "a favourite alone is not read");
+        tr.tracks.get_mut("a").unwrap().mark = None; // as if sent
+        assert!(!tr.has_pending());
+        assert!(tr.marked("a", true));
     }
 
     #[test]
