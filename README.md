@@ -14,7 +14,7 @@ PocketBook e-reader and opens them in the reader's own book viewer.
   syncs once flight mode is off.
 - **No password on the device:** sign-in uses Readeck's device code flow. The app shows a code,
   you confirm it in Readeck on your phone.
-- English, German, Spanish and French, following the reader's language.
+- 20 languages, following the reader's language (see [Languages](#languages)).
 
 Not affiliated with Readeck or PocketBook.
 
@@ -92,6 +92,18 @@ box; a self-signed certificate does not.
   progress is kept and sent once flight mode is off; the app then syncs by itself.
 
 The list shows for each article its site, reading time and state: *new*, a percentage, or *read*.
+
+## Languages
+
+English, German, Spanish, French, Italian, Dutch, Portuguese, Polish, Czech, Slovak, Slovenian,
+Croatian, Romanian, Ukrainian, Russian, Danish, Norwegian, Swedish, Finnish and Turkish. The app
+follows the language set on the reader; for any other language it uses English.
+
+Except for German, the translations were made with AI and have not been reviewed by native
+speakers yet; English, German, Spanish and French are confirmed on a device. Corrections are very
+welcome: each language is one table in [`src/i18n.rs`](src/i18n.rs). If the app stays in English
+although your reader is set to one of these languages, please open an issue with the value of
+`language=` in `system/config/global.cfg`.
 
 ## How Pocketdeck decides
 

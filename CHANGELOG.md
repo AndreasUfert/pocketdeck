@@ -3,6 +3,9 @@
 ## Unreleased
 
 - Name and icon in the reader's task list.
+- 16 more languages: Italian, Dutch, Portuguese, Polish, Czech, Slovak, Slovenian, Croatian,
+  Romanian, Ukrainian, Russian, Danish, Norwegian, Swedish, Finnish and Turkish (not yet
+  reviewed by native speakers).
 
 ## 0.1.2
 
