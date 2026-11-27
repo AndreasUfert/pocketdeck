@@ -78,6 +78,12 @@ READECK_URL=https://readeck.example.org scripts/cli.sh login
 Technical notes about the firmware (where it keeps reading progress, how the app list works, …):
 [docs/firmware-notes.md](docs/firmware-notes.md).
 
+## How this was made
+
+Pocketdeck was built with [Claude](https://claude.ai) (AI), which wrote much of the code. The
+design, the decisions and all testing on a real reader were done by me. Commits written together
+with Claude say so in a `Co-Authored-By` line.
+
 ## License
 
 - Code: [MIT](LICENSE).
