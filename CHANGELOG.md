@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.3
 
 - Name and icon in the reader's task list.
 - 16 more languages: Italian, Dutch, Portuguese, Polish, Czech, Slovak, Slovenian, Croatian,
