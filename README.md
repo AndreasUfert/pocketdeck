@@ -18,9 +18,6 @@ PocketBook e-reader and opens them in the reader's own book viewer.
 
 Not affiliated with Readeck or PocketBook.
 
-> Pocketdeck moved here from Codeberg in November 2026: Codeberg no longer wants projects written
-> with heavy use of LLMs, and this one was (see [How this was made](#how-this-was-made)).
-
 <p>
   <img src="docs/screenshots/list.png" width="268" alt="Article list with thumbnails, site, reading time and state">
   <img src="docs/screenshots/settings.png" width="268" alt="Settings: server, account, sync, sign out, remove">
