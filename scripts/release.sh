@@ -56,7 +56,10 @@ body=$(printf '%s\n' "$notes" | jq -Rs .)
 release_id=$(curl -sSf -X POST "$api/releases" \
     -H "Authorization: token $CODEBERG_TOKEN" -H "Content-Type: application/json" \
     -d "{\"tag_name\": \"$tag\", \"name\": \"Pocketdeck $version\", \"body\": $body}" \
-    | jq -r .id)
+    | jq -r .id) || true
+case $release_id in
+    ''|null) echo "creating the release failed (are releases enabled for the repository?)" >&2; exit 1 ;;
+esac
 
 for f in pocketdeck.app SHA256SUMS; do
     curl -sSf -X POST "$api/releases/$release_id/assets?name=$f" \
