@@ -87,8 +87,7 @@ impl std::fmt::Display for UiError {
 impl std::error::Error for UiError {}
 
 /// Translation tables: English text → translation. Every table has the same keys (tested).
-/// Several codes may share a table: the firmware's language codes are not documented for all
-/// languages (confirmed on firmware 6.10: de, es, fr, cs, sk, uk).
+/// Keys are the ISO 639-1 codes the firmware writes (confirmed on 6.10: de, es, fr, cs, sk, uk).
 const LANGUAGES: &[(&str, &[(&str, &str)])] = &[
     ("de", DE),
     ("es", ES),
@@ -97,20 +96,15 @@ const LANGUAGES: &[(&str, &[(&str, &str)])] = &[
     ("nl", NL),
     ("pl", PL),
     ("cs", CS),
-    ("cz", CS),
     ("sk", SK),
     ("sl", SL),
     ("hr", HR),
     ("uk", UK),
-    ("ua", UK),
     ("ru", RU),
     ("pt", PT),
     ("da", DA),
-    ("dk", DA),
     ("nb", NB),
-    ("no", NB),
     ("sv", SV),
-    ("se", SV),
     ("fi", FI),
     ("ro", RO),
     ("tr", TR),
