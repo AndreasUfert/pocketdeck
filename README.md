@@ -18,6 +18,17 @@ PocketBook e-reader and opens them in the reader's own book viewer.
 
 Not affiliated with Readeck or PocketBook.
 
+<p>
+  <img src="docs/screenshots/list.png" width="268" alt="Article list with thumbnails, site, reading time and state">
+  <img src="docs/screenshots/settings.png" width="268" alt="Settings: server, account, sync, sign out, remove">
+</p>
+<p>
+  <img src="docs/screenshots/sign-in.png" width="268" alt="Sign-in screen with the address to open and the code to confirm">
+  <img src="docs/screenshots/search.png" width="268" alt="List filtered by a search">
+</p>
+
+<sub>Thumbnails in the screenshots are pixelated; they show the articles' own pictures on the device.</sub>
+
 ## Status
 
 Pocketdeck is a small project, made for one reader in one household and in daily use there.
