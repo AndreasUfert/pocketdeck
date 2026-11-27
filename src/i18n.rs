@@ -87,7 +87,8 @@ impl std::fmt::Display for UiError {
 impl std::error::Error for UiError {}
 
 /// Translation tables: English text → translation. Every table has the same keys (tested).
-/// Keys are the ISO 639-1 codes the firmware writes (confirmed on 6.10: de, es, fr, cs, sk, uk).
+/// Keys are the ISO 639-1 codes the firmware writes (confirmed on 6.10: de, es, fr, cs, sk, uk, no).
+/// Norwegian is `no` (not `nb`).
 const LANGUAGES: &[(&str, &[(&str, &str)])] = &[
     ("de", DE),
     ("es", ES),
@@ -103,7 +104,7 @@ const LANGUAGES: &[(&str, &[(&str, &str)])] = &[
     ("ru", RU),
     ("pt", PT),
     ("da", DA),
-    ("nb", NB),
+    ("no", NB),
     ("sv", SV),
     ("fi", FI),
     ("ro", RO),

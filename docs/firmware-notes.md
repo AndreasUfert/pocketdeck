@@ -19,7 +19,7 @@ may differ. Paths are relative to the user storage `/mnt/ext1`.
   returns to the home screen.
 - After `Foreground` the firmware restores the app's last screen a moment later. `Repaint()` plus a
   short timer that waits for `IsTaskActive()` gets a fresh full redraw.
-- The UI language is `language=` in `system/config/global.cfg` (ISO 639-1 codes; seen: `de`, `es`, `uk`,
+- The UI language is `language=` in `system/config/global.cfg` (ISO 639-1 codes; seen: `de`, `es`, `uk`, `no` (not `nb`),
   `fr`, `cs`, `sk`); it can change while the app is in
   the background, so it is read again on `Foreground`.
 - The user storage is FAT: `std::fs::copy` fails with EPERM (copies are written by hand), and
